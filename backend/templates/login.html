@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sign In | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card">
+    <h1 style="font-size:1.5rem;margin-bottom:.25rem;">Sign In to Portal</h1>
+    <p class="muted small" style="margin-bottom:1.25rem;">Secure role-based access for Citizens, Department Officers, and Municipal Administrators.</p>
+    <form method="post" action="/login" id="loginForm">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter password" required
+               style="width:100%;padding:.65rem .85rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+    </form>
+    <p class="muted small" style="margin-top:1rem;text-align:center;">
+      New citizen? <a href="/register"><strong>Create a Citizen Account &rarr;</strong></a>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="display:flex;align-items:center;gap:.45rem;"><i data-lucide="key-round" width="18" height="18" style="color:var(--primary);"></i> Instant Demo Role Accounts</h3>
+    <p class="muted small">Click any role below to auto-fill credentials and experience strict role-based access control (RBAC).</p>
+    <div class="demo-grid">
+      <button type="button" class="demo-btn" onclick="quickLogin('sunita@citizen.in', 'citizen123')">
+        <div class="demo-head"><span>Citizen — Sunita Devi</span><span class="role-tag">Citizen</span></div>
+        <div class="demo-sub">Lodge complaints, view personal My Grievances dashboard & rate resolutions.</div>
+      </button>
+      <button type="button" class="demo-btn" onclick="quickLogin('rajesh.drainage@gov.in', 'officer123')">
+        <div class="demo-head"><span>Officer — Er. Rajesh Sharma</span><span class="role-tag role-tag-officer">Drainage Dept</span></div>
+        <div class="demo-sub">Scoped strictly to Municipal Engineering & Drainage tickets only.</div>
+      </button>
+      <button type="button" class="demo-btn" onclick="quickLogin('harpreet.power@gov.in', 'officer123')">
+        <div class="demo-head"><span>Officer — Er. Harpreet Singh</span><span class="role-tag role-tag-officer">Electricity Dept</span></div>
+        <div class="demo-sub">Scoped strictly to Electricity & Street Lighting tickets (incl. SLA Escalation).</div>
+      </button>
+      <button type="button" class="demo-btn" onclick="quickLogin('admin@gov.in', 'admin123')">
+        <div class="demo-head"><span>Chief Admin — Commissioner V. Gill</span><span class="role-tag role-tag-admin">Admin</span></div>
+        <div class="demo-sub">Full access: Department Governance Scorecard, All Tickets, Reassign Dept & Create Officers.</div>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function quickLogin(email, pass) {
+  document.getElementById("email").value = email;
+  document.getElementById("password").value = pass;
+  document.getElementById("loginForm").submit();
+}
+</script>
+{% endblock %}

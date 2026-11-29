@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 145" fill="none">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+  </defs>
+  <!-- Subtle outer seal ring -->
+  <circle cx="60" cy="60" r="54" fill="rgba(15,41,66,0.9)" stroke="url(#goldGrad)" stroke-width="2.5"/>
+  <circle cx="60" cy="60" r="49" fill="none" stroke="rgba(253,230,138,0.35)" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- Stylized Ashoka Lion Capital Crown (Three Lions Silhouette) -->
+  <g fill="url(#goldGrad)">
+    <!-- Center Lion Head & Mane -->
+    <path d="M60 15 C53 15 49 20 49 27 C49 32 51 36 53 39 L51 54 L69 54 L67 39 C69 36 71 32 71 27 C71 20 67 15 60 15 Z"/>
+    <!-- Left Lion Profile -->
+    <path d="M47 23 C40 22 35 27 35 34 C35 39 38 43 41 46 L40 55 L50 55 L49 38 C47 34 46 28 47 23 Z" opacity="0.92"/>
+    <!-- Right Lion Profile -->
+    <path d="M73 23 C80 22 85 27 85 34 C85 39 82 43 79 46 L80 55 L70 55 L71 38 C73 34 74 28 73 23 Z" opacity="0.92"/>
+    <!-- Abacus Base Pedestal -->
+    <rect x="36" y="57" width="48" height="14" rx="3"/>
+    <!-- Lotus Bell Base -->
+    <path d="M39 73 L81 73 L76 83 C70 86 50 86 44 83 Z" opacity="0.95"/>
+    <rect x="42" y="86" width="36" height="4" rx="2"/>
+  </g>
+
+  <!-- Ashoka Chakra in Center of Abacus -->
+  <circle cx="60" cy="64" r="5.2" fill="#0F2942" stroke="#FDE68A" stroke-width="1.2"/>
+  <circle cx="60" cy="64" r="1.4" fill="#FDE68A"/>
+  <g stroke="#FDE68A" stroke-width="0.65">
+    <line x1="60" y1="59.2" x2="60" y2="68.8"/>
+    <line x1="55.2" y1="64" x2="64.8" y2="64"/>
+    <line x1="56.6" y1="60.6" x2="63.4" y2="67.4"/>
+    <line x1="63.4" y1="60.6" x2="56.6" y2="67.4"/>
+  </g>
+
+  <!-- Tricolor Accent Ribbon -->
+  <rect x="30" y="96" width="20" height="3.2" rx="1.5" fill="#FF9933"/>
+  <rect x="50" y="96" width="20" height="3.2" fill="#FFFFFF"/>
+  <rect x="70" y="96" width="20" height="3.2" rx="1.5" fill="#138808"/>
+
+  <!-- Satyameva Jayate Motto -->
+  <text x="60" y="118" text-anchor="middle" fill="#FDE68A" font-family="serif" font-size="13.5" font-weight="700" letter-spacing="0.4">सत्यमेव जयते</text>
+  <text x="60" y="132" text-anchor="middle" fill="#CBD5E1" font-family="sans-serif" font-size="7.5" font-weight="700" letter-spacing="1.4">SATYAMEVA JAYATE</text>
+</svg>

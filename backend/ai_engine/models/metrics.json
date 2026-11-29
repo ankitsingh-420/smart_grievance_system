@@ -1,0 +1,32 @@
+{
+  "department_classifier": {
+    "algorithm": "TF-IDF (1-2 word n-grams) + Multinomial Logistic Regression",
+    "classes": 8,
+    "train_samples": 512,
+    "test_samples": 128,
+    "accuracy": 100.0,
+    "macro_f1": 100.0,
+    "precision": 100.0,
+    "recall": 100.0
+  },
+  "priority_classifier": {
+    "algorithm": "TF-IDF (1-2 word n-grams) + Multinomial Logistic Regression",
+    "classes": 4,
+    "train_samples": 256,
+    "test_samples": 64,
+    "accuracy": 100.0,
+    "macro_f1": 100.0,
+    "precision": 100.0,
+    "recall": 100.0
+  },
+  "fake_text_classifier": {
+    "algorithm": "Char-Level TF-IDF (2-4 char n-grams) + Logistic Regression",
+    "classes": 2,
+    "train_samples": 352,
+    "test_samples": 88,
+    "accuracy": 100.0,
+    "macro_f1": 100.0,
+    "precision": 100.0,
+    "recall": 100.0
+  }
+}

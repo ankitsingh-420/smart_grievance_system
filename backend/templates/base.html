@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SmartGrievance AI | Satyameva Jayate Civic Portal{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/satyamev-jayate.svg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script>
+    (function(){
+      if (localStorage.getItem("sg_theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    })();
+  </script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <!-- Official Indian Tricolor Top Accent Strip -->
+  <div class="tricolor-bar" aria-hidden="true"></div>
+
+  <!-- Official Civic Governance Micro-Header -->
+  <div class="gov-strip">
+    <div class="container gov-strip-inner">
+      <span><strong>भारत सरकार • DIGITAL CIVIC REDRESSAL</strong> &nbsp;|&nbsp; सत्यमेव जयते (Satyameva Jayate)</span>
+      <span class="gov-strip-right">
+        {% if llm_status.enabled %}
+          <span class="live-dot"></span> Live AI: {{ llm_status.provider|upper }}
+        {% else %}
+          <span class="live-dot live-dot-ml"></span> Scikit-learn ML Active
+        {% endif %}
+      </span>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="{{ url_for('static', filename='img/satyamev-jayate.svg') }}" alt="Satyameva Jayate Emblem" class="emblem-logo" />
+        <div>
+          <div class="brand-title">SmartGrievance AI</div>
+          <div class="brand-sub">सत्यमेव जयते &bull; National Civic Redressal Portal</div>
+        </div>
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links">
+          <a href="/" class="{% if request.path == '/' %}active{% endif %}"><i data-lucide="home" width="15" height="15"></i> Home</a>
+          {% if current_user and current_user.role in ('citizen', 'admin') %}
+            <a href="/submit" class="{% if request.path == '/submit' %}active{% endif %}"><i data-lucide="file-plus-2" width="15" height="15"></i> Submit</a>
+            <a href="/my-grievances" class="{% if request.path == '/my-grievances' %}active{% endif %}"><i data-lucide="folder-heart" width="15" height="15"></i> My Grievances</a>
+          {% endif %}
+          <a href="/track" class="{% if request.path == '/track' %}active{% endif %}"><i data-lucide="search-check" width="15" height="15"></i> Track</a>
+          <a href="/governance" class="{% if request.path == '/governance' %}active{% endif %}"><i data-lucide="award" width="15" height="15"></i> Governance</a>
+          {% if current_user and current_user.role in ('officer', 'admin') %}
+            <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}"><i data-lucide="shield-check" width="15" height="15"></i> {{ 'All Tickets' if current_user.role == 'admin' else 'Officer Queue' }}</a>
+            <a href="/intelligence" class="{% if request.path == '/intelligence' %}active{% endif %}"><i data-lucide="sparkles" width="15" height="15"></i> AI Intel &amp; Copilot</a>
+            <a href="/analytics" class="{% if request.path == '/analytics' %}active{% endif %}"><i data-lucide="bar-chart-3" width="15" height="15"></i> Analytics</a>
+          {% endif %}
+        </nav>
+
+        {% if current_user %}
+          <div class="user-pill">
+            <span>{{ current_user.full_name.split(' ')[0] }}</span>
+            <span class="role-tag role-tag-{{ current_user.role }}">{{ current_user.role }}</span>
+            <a href="/logout" style="color:#fca5a5;margin-left:4px;font-weight:700;" title="Sign Out">Logout</a>
+          </div>
+        {% else %}
+          <a href="/login" class="btn btn-sm btn-outline">Sign In</a>
+          <a href="/register" class="btn btn-sm btn-primary">Sign Up</a>
+        {% endif %}
+
+        <button id="themeToggle" class="theme-toggle" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+          <i data-lucide="moon" width="17" height="17"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content fade-in">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>सत्यमेव जयते &bull; Smart Grievance Redressal & Fake Complaint Detection System &bull; AI Engine: {% if llm_status.enabled %}<strong style="color:#5eead4;">LIVE LLM ({{ llm_status.provider|upper }}: {{ llm_status.model }})</strong>{% else %}<strong style="color:#fbbf24;">Local Scikit-learn ML</strong> (Add API key in .env for Live LLM){% endif %}</p>
+    </div>
+  </footer>
+
+  <div class="chatbot-launcher" id="chatLauncher" title="Ask AI Citizen Assistant">
+    <i data-lucide="bot" width="18" height="18"></i> AI Help
+  </div>
+  <div class="chatbot-box hidden" id="chatBox">
+    <div class="chat-header">
+      <span style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="sparkles" width="16" height="16"></i> Civic AI Assistant</span>
+      <button id="chatClose" class="chat-close">&times;</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg bot">Namaste! Type a Ticket ID (e.g. <strong>GRV-2026-1001</strong>) to check live status, or ask about SLAs, departments, or AI fake detection.</div>
+    </div>
+    <div class="chat-suggestions" id="chatSuggestions">
+      <button class="chip" onclick="sendQuickChat('Track GRV-2026-1001')">Track GRV-2026-1001</button>
+      <button class="chip" onclick="sendQuickChat('SLA timelines')">SLA Timelines</button>
+      <button class="chip" onclick="sendQuickChat('How does AI fake detection work?')">AI Fake Detection</button>
+    </div>
+    <form class="chat-input-row" id="chatForm">
+      <input type="text" id="chatInput" placeholder="Ask a question or enter GRV-2026-1001..." autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

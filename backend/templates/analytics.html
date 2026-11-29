@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}AI Predictive Analytics & Forecasting | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Predictive Governance Analytics, 30-Day Forecasting &amp; SLA Watchlist</h1>
+  <p class="muted">Real-time operational KPIs, Scikit-learn 4-week complaint volume forecasts, multi-channel intake breakdown, proactive SLA risk prediction, and GIS hotspot mapping.</p>
+</div>
+
+<section class="kpi-grid" id="analyticsKpis"></section>
+
+<div class="card" style="margin-top:1.25rem;">
+  <h3>AI Predictive Governance Insights</h3>
+  <ul id="insightsList" class="insights-list"></ul>
+</div>
+
+<div class="card" style="margin-top:1.25rem;">
+  <h3>Proactive SLA Breach Risk Watchlist (Predicted Before Violation)</h3>
+  <div class="table-wrap" style="margin-top:.75rem;">
+    <table class="data-table">
+      <thead><tr><th>Ticket</th><th>Department</th><th>Priority</th><th>SLA Elapsed</th><th>Risk Score</th><th>AI Recommendation</th></tr></thead>
+      <tbody id="slaRiskBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="charts-grid" style="margin-top:1.25rem;">
+  <div class="card"><h3>30-Day Complaint Volume Forecast (Scikit-learn)</h3><canvas id="forecastChart" height="220"></canvas></div>
+  <div class="card"><h3>Multi-Channel Intake Breakdown</h3><canvas id="channelChart" height="220"></canvas></div>
+  <div class="card"><h3>Complaints by Department</h3><canvas id="deptChart" height="220"></canvas></div>
+  <div class="card"><h3>Priority &amp; Urgency Distribution</h3><canvas id="priorityChart" height="220"></canvas></div>
+  <div class="card"><h3>AI Authenticity &amp; Fake Risk</h3><canvas id="riskChart" height="220"></canvas></div>
+  <div class="card"><h3>Workflow Status Breakdown</h3><canvas id="statusChart" height="220"></canvas></div>
+</div>
+
+<div class="card" style="margin-top:1.25rem;">
+  <h3>Trained Scikit-learn ML Model Performance (Held-Out Test Set)</h3>
+  <div class="table-wrap" style="margin-top:.75rem;">
+    <table class="data-table">
+      <thead><tr><th>ML Model</th><th>Algorithm</th><th>Train / Test Split</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
+      <tbody id="mlMetricsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1.25rem;">
+  <h3>GIS Geographic Complaint Hotspot Map</h3>
+  <p class="muted small">Red = Critical, Orange = High, Blue = Medium/Low. Click any marker to open the ticket tracker.</p>
+  <div id="hotspotMap" class="map-box" style="height:380px;"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

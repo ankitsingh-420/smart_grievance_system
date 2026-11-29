@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Officer Dashboard | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;">
+    <div>
+      <h1>{{ 'City-Wide Admin Ticket Control' if current_user.role == 'admin' else current_user.department + ' — Officer Queue' }}</h1>
+      <p class="muted">
+        Signed in as <strong>{{ current_user.full_name }}</strong>
+        {% if current_user.role == 'officer' %}
+          &bull; <span class="badge badge-medium">RBAC Locked to {{ current_user.department }}</span>
+        {% else %}
+          &bull; <span class="badge badge-risk-low">Full Administrative Access (All 7 Departments)</span>
+        {% endif %}
+      </p>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+      <a href="/intelligence" class="btn btn-sm btn-primary"><i data-lucide="sparkles" width="15" height="15"></i> AI Copilot &amp; Media Intel</a>
+      <a href="/governance" class="btn btn-sm btn-secondary"><i data-lucide="award" width="15" height="15"></i> Governance Scorecard</a>
+    </div>
+  </div>
+</div>
+
+<div class="card filter-bar">
+  <input type="text" id="filterSearch" placeholder="Search ticket ID, title, location..." />
+  <select id="filterDept" {% if current_user.role == 'officer' %}disabled{% endif %}>
+    {% if current_user.role == 'admin' %}<option value="">All Departments</option>{% endif %}
+    {% for d in departments %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+  </select>
+  <select id="filterPriority"><option value="">All Priorities</option><option value="Critical">Critical</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+  <select id="filterRisk"><option value="">All Fake Risk Levels</option><option value="High">High Fake Risk</option><option value="Medium">Medium Risk</option><option value="Low">Low Risk (Authentic)</option></select>
+  <select id="filterStatus">
+    <option value="">All Statuses</option>
+    <option value="Assigned">Assigned</option>
+    <option value="Field Inspection">Field Inspection</option>
+    <option value="In Progress">In Progress</option>
+    <option value="Supervisory Verification">Supervisory Verification</option>
+    <option value="Quality Check">Quality Check</option>
+    <option value="Escalated">Escalated</option>
+    <option value="Reopened">Reopened</option>
+    <option value="Flagged (Fake Risk)">Flagged (Fake Risk)</option>
+    <option value="Duplicate Alert">Duplicate Alert</option>
+    <option value="Resolved">Resolved</option>
+    <option value="Closed">Closed</option>
+  </select>
+  <button id="refreshBtn" class="btn btn-primary btn-sm">Apply Filters</button>
+</div>
+
+<div class="table-wrap" style="margin-top:1rem;">
+  <table class="data-table">
+    <thead><tr><th>Ticket &amp; Channel</th><th>Complaint &amp; Location</th><th>Department / Officer</th><th>Priority &amp; SLA Risk</th><th>AI Trust &amp; QA</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="dashboardBody"><tr><td colspan="7" class="muted" style="text-align:center;">Loading complaints...</td></tr></tbody>
+  </table>
+</div>
+
+<!-- Resolve + Before/After Image AI Work Verification Modal -->
+<div id="qaModal" class="card hidden" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:480px;max-width:92vw;z-index:1100;box-shadow:var(--shadow-lg);border:2px solid var(--primary);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
+    <h3 id="qaModalTitle">Resolve &amp; AI Work Verification</h3>
+    <button onclick="closeQaModal()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--text);">&times;</button>
+  </div>
+  <form id="qaResolveForm" enctype="multipart/form-data">
+    <input type="hidden" id="qaTicketId" />
+    <div class="form-group">
+      <label>Action Taken / Resolution Remarks *</label>
+      <textarea id="qaNotes" name="notes" rows="3" placeholder="e.g. Drainage desilted and culvert repaired; road cleared of stagnant water." required></textarea>
+    </div>
+    <div class="form-group">
+      <label>After-Work Completion Photo (AI compares vs. Before Photo)</label>
+      <input type="file" name="after_image" accept="image/*" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Run AI Quality Assurance &amp; Resolve</button>
+  </form>
+</div>
+
+<script>
+window.IS_ADMIN = {{ 'true' if current_user.role == 'admin' else 'false' }};
+window.ALL_DEPTS = {{ all_departments | tojson }};
+</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

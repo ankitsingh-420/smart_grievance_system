@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Governance Scorecard | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Department Governance Scorecard & Leaderboard</h1>
+  <p class="muted">Real-time public accountability ranking every municipal department by Resolution Rate (45%), SLA Compliance (35%), and Citizen Satisfaction (20%).</p>
+</div>
+
+<section class="gov-highlight-grid">
+  <div class="kpi-card kpi-info">
+    <div class="kpi-top"><span class="kpi-label">City Governance Index</span><span class="kpi-icon"><i data-lucide="gauge" width="18" height="18"></i></span></div>
+    <div class="kpi-value">{{ gov.city_governance_index }} / 100</div>
+    <div class="small muted">Weighted across all active municipal divisions</div>
+  </div>
+  <div class="kpi-card kpi-success">
+    <div class="kpi-top"><span class="kpi-label">Top Performing Department</span><span class="kpi-icon"><i data-lucide="trophy" width="18" height="18"></i></span></div>
+    <div style="font-size:1.1rem;font-weight:800;margin-top:4px;">{{ gov.top_department.department }}</div>
+    <div class="small text-success">Score: {{ gov.top_department.governance_score }}/100 (Grade {{ gov.top_department.grade }}) &bull; {{ gov.top_department.resolution_rate }}% Resolved</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-top"><span class="kpi-label">Needs Immediate Attention</span><span class="kpi-icon"><i data-lucide="alert-triangle" width="18" height="18"></i></span></div>
+    <div style="font-size:1.1rem;font-weight:800;margin-top:4px;">{{ gov.bottom_department.department }}</div>
+    <div class="small text-danger">Score: {{ gov.bottom_department.governance_score }}/100 (Grade {{ gov.bottom_department.grade }}) &bull; {{ gov.bottom_department.escalated }} SLA Breach(es)</div>
+  </div>
+</section>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3 style="margin-bottom:.85rem;">Municipal Department Performance Ranking</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Department & Head</th>
+          <th>Valid Tickets</th>
+          <th>Resolution Rate</th>
+          <th>SLA Compliance</th>
+          <th>Avg Rating</th>
+          <th>Governance Score</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in gov.leaderboard %}
+        <tr>
+          <td><strong>#{{ d.rank }}</strong></td>
+          <td><strong>{{ d.department }}</strong><div class="small muted">{{ d.officer }}</div></td>
+          <td>{{ d.resolved }} / {{ d.total }} resolved{% if d.escalated %}<div class="small text-danger">{{ d.escalated }} escalated</div>{% endif %}</td>
+          <td>
+            <strong>{{ d.resolution_rate }}%</strong>
+            <div class="meter-bar"><div class="meter-fill" style="width:{{ d.resolution_rate }}%"></div></div>
+          </td>
+          <td><strong>{{ d.sla_compliance }}%</strong></td>
+          <td>★ {{ d.avg_rating }} / 5</td>
+          <td><strong>{{ d.governance_score }} / 100</strong><div class="small muted">{{ d.status_tag }}</div></td>
+          <td><span class="grade-badge grade-{{ d.grade|lower|replace('+', '-plus') }}">{{ d.grade }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if current_user and current_user.role == 'admin' %}
+<div class="two-col-grid">
+  <div class="card">
+    <h3 style="margin-bottom:.75rem;">Registered Officers & Administrators</h3>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th></tr></thead>
+        <tbody>
+          {% for o in officers %}
+          <tr>
+            <td><strong>{{ o.full_name }}</strong></td>
+            <td class="mono small">{{ o.email }}</td>
+            <td><span class="role-tag role-tag-{{ o.role }}">{{ o.role }}</span></td>
+            <td>{{ o.department or 'All Departments (City-Wide)' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:.35rem;">Provision New Department Officer</h3>
+    <p class="muted small" style="margin-bottom:1rem;">Admin-only control to onboard new officers scoped to a specific department.</p>
+    <form id="createOfficerForm">
+      <div class="form-group"><label>Officer Full Name *</label><input type="text" name="full_name" placeholder="e.g. Er. Neha Kapoor" required /></div>
+      <div class="form-group"><label>Official Email *</label><input type="email" name="email" placeholder="neha.pwd@gov.in" required /></div>
+      <div class="form-group"><label>Department *</label>
+        <select name="department" required>
+          {% for dept in departments %}<option value="{{ dept }}">{{ dept }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Initial Password *</label><input type="text" name="password" value="officer123" required /></div>
+      <button type="submit" class="btn btn-primary btn-full">Create Officer Account</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card" style="text-align:center;">
+  <p class="muted">Are you a Municipal Administrator? <a href="/login"><strong>Sign in as Chief Admin</strong></a> to onboard officers, reassign misrouted tickets, and manage city-wide operations.</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById("createOfficerForm");
+if (form) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(form).entries());
+    const res = await fetch("/api/admin/officers", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok) { alert(data.message); location.reload(); }
+    else alert(data.error || "Failed to create officer.");
+  });
+}
+</script>
+{% endblock %}

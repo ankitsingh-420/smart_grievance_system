@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Home | Smart Grievance Redressal Portal{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <span class="pill"><i data-lucide="cpu" width="14" height="14"></i> Role-Based e-Governance + Scikit-learn ML</span>
+    <h1>Smart Grievance Redressal & Fake Complaint Detection</h1>
+    <p>A secure, multi-role civic platform where citizens submit geo-tagged grievances, Scikit-learn ML detects duplicates and manipulated photos, department officers resolve scoped queues, and live governance scorecards hold every department accountable.</p>
+    <div class="hero-actions">
+      {% if current_user %}
+        {% if current_user.role in ('citizen', 'admin') %}
+          <a href="/submit" class="btn btn-primary"><i data-lucide="send" width="16" height="16"></i> Lodge a Grievance</a>
+          <a href="/my-grievances" class="btn btn-outline"><i data-lucide="folder-heart" width="16" height="16"></i> My Grievances</a>
+        {% endif %}
+        {% if current_user.role in ('officer', 'admin') %}
+          <a href="/dashboard" class="btn btn-secondary"><i data-lucide="shield-check" width="16" height="16"></i> Officer Queue</a>
+        {% endif %}
+      {% else %}
+        <a href="/register" class="btn btn-primary"><i data-lucide="user-plus" width="16" height="16"></i> Citizen Sign Up</a>
+        <a href="/login" class="btn btn-outline"><i data-lucide="log-in" width="16" height="16"></i> Sign In (Citizen / Officer / Admin)</a>
+      {% endif %}
+      <a href="/governance" class="btn btn-secondary"><i data-lucide="award" width="16" height="16"></i> Dept Scorecard</a>
+    </div>
+  </div>
+  <div class="hero-track-card">
+    <h3><i data-lucide="search" width="18" height="18" style="color:var(--primary);"></i> Quick Ticket Lookup</h3>
+    <p class="muted small">Enter any Tracking ID for real-time status & AI verification report.</p>
+    <form action="/track" method="get" class="quick-track-form">
+      <input type="text" name="ticket_id" placeholder="e.g. GRV-2026-1001" required />
+      <button type="submit" class="btn btn-primary">Track</button>
+    </form>
+    <div class="sample-ids">
+      Demo tickets:
+      <a href="/track?ticket_id=GRV-2026-1001" class="mono">GRV-2026-1001</a> &bull;
+      <a href="/track?ticket_id=GRV-2026-1003" class="mono">GRV-2026-1003</a> &bull;
+      <a href="/track?ticket_id=GRV-2026-1004" class="mono">GRV-2026-1004</a>
+    </div>
+  </div>
+</section>
+
+<section class="gov-highlight-grid">
+  <div class="kpi-card kpi-info">
+    <div class="kpi-top"><span class="kpi-label">City Governance Index</span><span class="kpi-icon"><i data-lucide="gauge" width="18" height="18"></i></span></div>
+    <div class="kpi-value">{{ gov.city_governance_index }} / 100</div>
+    <div class="small muted"><a href="/governance">View full department rankings &rarr;</a></div>
+  </div>
+  <div class="kpi-card kpi-success">
+    <div class="kpi-top"><span class="kpi-label">Top Performing Department</span><span class="kpi-icon"><i data-lucide="trophy" width="18" height="18"></i></span></div>
+    <div style="font-size:1.08rem;font-weight:800;margin-top:4px;">{{ gov.top_department.department }}</div>
+    <div class="small text-success">Grade {{ gov.top_department.grade }} ({{ gov.top_department.governance_score }}/100)</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-top"><span class="kpi-label">Underperforming / Escalated</span><span class="kpi-icon"><i data-lucide="alert-triangle" width="18" height="18"></i></span></div>
+    <div style="font-size:1.08rem;font-weight:800;margin-top:4px;">{{ gov.bottom_department.department }}</div>
+    <div class="small text-danger">Grade {{ gov.bottom_department.grade }} ({{ gov.bottom_department.governance_score }}/100)</div>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Grievances</span><span class="kpi-icon"><i data-lucide="inbox" width="18" height="18"></i></span></div><div class="kpi-value">{{ stats.total }}</div></div>
+  <div class="kpi-card kpi-success"><div class="kpi-top"><span class="kpi-label">Resolved Tickets</span><span class="kpi-icon"><i data-lucide="check-circle-2" width="18" height="18"></i></span></div><div class="kpi-value">{{ stats.resolved }}</div></div>
+  <div class="kpi-card kpi-info"><div class="kpi-top"><span class="kpi-label">Duplicates Caught</span><span class="kpi-icon"><i data-lucide="copy-check" width="18" height="18"></i></span></div><div class="kpi-value">{{ stats.duplicates_caught }}</div></div>
+  <div class="kpi-card kpi-danger"><div class="kpi-top"><span class="kpi-label">Fake / Manipulated</span><span class="kpi-icon"><i data-lucide="shield-alert" width="18" height="18"></i></span></div><div class="kpi-value">{{ stats.fake_flagged }}</div></div>
+  <div class="kpi-card kpi-warn"><div class="kpi-top"><span class="kpi-label">Auto-Escalated (SLA)</span><span class="kpi-icon"><i data-lucide="flame" width="18" height="18"></i></span></div><div class="kpi-value">{{ stats.escalated }}</div></div>
+</section>
+
+<section class="recent-section">
+  <div class="section-head">
+    <h2>Recent Public Transparency Log</h2>
+    <a href="/governance" class="btn btn-sm btn-secondary">Department Leaderboard <i data-lucide="arrow-right" width="14" height="14"></i></a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Ticket ID</th><th>Issue</th><th>Department</th><th>Priority</th><th>Authenticity</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for item in recent %}
+        <tr>
+          <td><a href="/track?ticket_id={{ item.ticket_id }}" class="ticket-link">{{ item.ticket_id }}</a></td>
+          <td><strong>{{ item.title }}</strong><div class="muted small">{{ item.location_text }}</div></td>
+          <td>{{ item.department }}</td>
+          <td><span class="badge badge-{{ item.priority|lower }}">{{ item.priority }}</span></td>
+          <td><span class="badge badge-risk-{{ item.fake_risk_level|lower }}">{{ item.authenticity_score }}/100 ({{ item.fake_risk_level }})</span></td>
+          <td><span class="status-pill">{{ item.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

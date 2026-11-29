@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}AI Intelligence & Governance Copilot | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>AI Governance Copilot, Media Intelligence &amp; Long-Term Works</h1>
+  <p class="muted">Ask natural-language executive questions, monitor social media &amp; newspapers for civic issues, and track multi-phase infrastructure projects.</p>
+</div>
+
+<!-- 1. Generative AI Governance Copilot -->
+<div class="card" style="margin-bottom:1.5rem;border-top:4px solid var(--primary);">
+  <h2 style="display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;"><i data-lucide="sparkles" width="20" height="20" style="color:var(--primary);"></i> Generative AI Governance Copilot</h2>
+  <p class="muted small">Ask any executive question about live database operations, SLA breach risks, pending workloads, or next month's complaint forecast.</p>
+  <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin:.85rem 0;">
+    <button class="chip" onclick="askCopilot('Which departments have the highest pending complaints?')">Highest pending departments?</button>
+    <button class="chip" onclick="askCopilot('Which areas are likely to generate complaints next month?')">Next month forecast?</button>
+    <button class="chip" onclick="askCopilot('What are the most recurring civic issues?')">Recurring civic hotspots?</button>
+    <button class="chip" onclick="askCopilot('Which complaints are likely to breach SLA?')">Likely SLA breaches?</button>
+    <button class="chip" onclick="askCopilot('Which departments have the lowest citizen satisfaction?')">Lowest citizen satisfaction?</button>
+  </div>
+  <form id="copilotForm" class="quick-track-form" style="margin-top:0;">
+    <input type="text" id="copilotInput" placeholder="Ask the Governance Copilot anything..." required />
+    <button type="submit" class="btn btn-primary">Ask Copilot</button>
+  </form>
+  <div id="copilotOutput" class="live-preview-body hidden" style="margin-top:1rem;white-space:pre-line;"></div>
+</div>
+
+<!-- 2. Social Media & Media Intelligence -->
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <h3 style="display:flex;align-items:center;gap:.45rem;margin-bottom:.75rem;"><i data-lucide="radio" width="18" height="18" style="color:var(--primary);"></i> Social Media &amp; Newspaper Intelligence Feed</h3>
+    <div style="display:flex;flex-direction:column;gap:.85rem;">
+      {% for a in alerts %}
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+          <span><strong>{{ a.source_platform }}</strong> <span class="muted small">({{ a.author_handle }})</span></span>
+          <span class="badge badge-{{ a.urgency|lower }}">{{ a.urgency }}</span>
+        </div>
+        <p style="margin:.45rem 0;font-size:.9rem;">"{{ a.content }}"</p>
+        <div class="small muted" style="margin-bottom:.55rem;">
+          AI Detected: <strong>{{ a.detected_department }}</strong> &bull; Location: <strong>{{ a.detected_location }}</strong> &bull; {{ a.sentiment_label }}
+        </div>
+        {% if a.converted_ticket_id %}
+          <a href="/track?ticket_id={{ a.converted_ticket_id }}" class="badge badge-risk-low">Converted -> {{ a.converted_ticket_id }}</a>
+        {% else %}
+          <button class="btn btn-sm btn-primary" onclick="convertAlert({{ a.id }})">Auto-Create Official Complaint</button>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:.35rem;">Ingest New Media / Social Post</h3>
+    <p class="muted small" style="margin-bottom:.9rem;">Paste a tweet, WhatsApp forward, or local newspaper snippet. AI will extract department, location, and urgency.</p>
+    <form id="ingestForm">
+      <div class="form-group">
+        <label>Source Platform</label>
+        <select name="source_platform">
+          <option>X / Twitter</option>
+          <option>Digital Newspaper</option>
+          <option>WhatsApp Bot</option>
+          <option>Community Forum</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Author / Publication</label><input type="text" name="author_handle" placeholder="e.g. @CityWatch or Daily Herald" required /></div>
+      <div class="form-group"><label>Post / Report Content *</label><textarea name="content" rows="4" placeholder="Paste civic issue text..." required></textarea></div>
+      <button type="submit" class="btn btn-secondary btn-full">Analyze &amp; Add to Intelligence Feed</button>
+    </form>
+  </div>
+</div>
+
+<!-- 3. Long-Term Infrastructure Works Monitoring -->
+<div class="card">
+  <h3 style="display:flex;align-items:center;gap:.45rem;margin-bottom:.75rem;"><i data-lucide="hard-hat" width="18" height="18" style="color:var(--primary);"></i> Long-Term Infrastructure Works Monitor</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Ticket</th><th>Project &amp; Location</th><th>Department</th><th>Current Milestone</th><th>Progress</th><th>Update</th></tr></thead>
+      <tbody>
+        {% for p in long_term %}
+        <tr>
+          <td><a href="/track?ticket_id={{ p.ticket_id }}" class="ticket-link">{{ p.ticket_id }}</a></td>
+          <td><strong>{{ p.title }}</strong><div class="small muted">{{ p.location_text }}</div></td>
+          <td>{{ p.department }}</td>
+          <td>{{ p.project_milestone or 'In Execution' }}</td>
+          <td style="min-width:130px;">
+            <strong>{{ p.project_progress }}%</strong>
+            <div class="meter-bar"><div class="meter-fill" style="width:{{ p.project_progress }}%"></div></div>
+          </td>
+          <td><button class="btn btn-sm btn-primary" onclick="updateProgress('{{ p.ticket_id }}', {{ p.project_progress }})">Update %</button></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted" style="text-align:center;">No long-term infrastructure projects flagged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function askCopilot(q) {
+  document.getElementById("copilotInput").value = q;
+  const out = document.getElementById("copilotOutput");
+  out.classList.remove("hidden");
+  out.innerHTML = "Analyzing live database telemetry...";
+  const res = await fetch("/api/copilot", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ question: q })
+  });
+  const data = await res.json();
+  if (!res.ok) { out.innerHTML = data.error || "Error"; return; }
+  const formatted = (data.answer || "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  out.innerHTML = `<div class="small muted" style="margin-bottom:6px;">Engine: <strong>${data.engine}</strong></div><div>${formatted}</div>`;
+}
+document.getElementById("copilotForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = document.getElementById("copilotInput").value.trim();
+  if (q) askCopilot(q);
+});
+document.getElementById("ingestForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  const res = await fetch("/api/social-alerts", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (res.ok) { alert(`Ingested! AI classified as ${data.department} (${data.urgency}).`); location.reload(); }
+  else alert(data.error || "Failed to ingest.");
+});
+async function convertAlert(id) {
+  const res = await fetch(`/api/social-alerts/${id}/convert`, { method: "POST" });
+  const data = await res.json();
+  if (res.ok) { alert(data.message); location.reload(); }
+  else alert(data.error || "Conversion failed.");
+}
+async function updateProgress(tid, curPct) {
+  const pct = prompt(`Enter new completion percentage (0-100) for ${tid}:`, curPct);
+  if (pct === null) return;
+  const milestone = prompt("Enter current project milestone description:", `Phase execution ${pct}% complete`);
+  if (milestone === null) return;
+  const res = await fetch(`/api/complaints/${tid}/progress`, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ progress: parseInt(pct, 10), milestone })
+  });
+  if (res.ok) location.reload(); else alert("Update failed.");
+}
+</script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Track Complaint | SmartGrievance AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Real-Time Grievance Tracker &amp; AI Work Verification</h1>
+  <p class="muted">Inspect full lifecycle progression, Before/After work photos, AI Quality Assurance score, long-term project milestones, and confirm or reopen closure.</p>
+</div>
+<div class="card search-bar-card">
+  <form id="trackForm" class="quick-track-form" style="margin-top:0;">
+    <input type="text" id="trackInput" value="{{ initial_ticket_id }}" placeholder="Enter Ticket ID (e.g. GRV-2026-1001)" required />
+    <button type="submit" class="btn btn-primary"><i data-lucide="search" width="16" height="16"></i> Track Status</button>
+  </form>
+</div>
+<div id="trackResult" class="hidden" style="margin-top:1.5rem;"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const initialId = "{{ initial_ticket_id }}";
+
+function buildStepper(status) {
+  const steps = ["Registered", "Assigned", "Field Inspection", "Supervisory QA", "Resolved", "Closed"];
+  let activeIdx = 0, isAlert = false;
+  if (status === "Assigned") activeIdx = 1;
+  else if (status === "Field Inspection" || status === "In Progress") activeIdx = 2;
+  else if (status === "Supervisory Verification" || status === "Quality Check") activeIdx = 3;
+  else if (status === "Resolved") activeIdx = 4;
+  else if (status === "Closed") activeIdx = 5;
+  else if (status === "Escalated" || status === "Reopened") { activeIdx = 2; isAlert = true; }
+  else if (status.includes("Fake") || status.includes("Duplicate")) { activeIdx = 1; isAlert = true; }
+
+  return `<div class="stepper">` + steps.map((label, i) => {
+    let cls = "";
+    if (i < activeIdx) cls = "done";
+    else if (i === activeIdx) cls = isAlert ? "alert" : (activeIdx === 5 ? "done" : "active");
+    const icon = (i < activeIdx || (i === 5 && activeIdx === 5)) ? "✓" : (i + 1);
+    return `<div class="step ${cls}"><div class="step-circle">${icon}</div><div class="step-label">${label}</div></div>`;
+  }).join("") + `</div>`;
+}
+
+function buildGauge(score, risk) {
+  const r = 46, circ = 2 * Math.PI * r;
+  const offset = circ - (score / 100) * circ;
+  const color = score >= 70 ? "#10b981" : (score >= 45 ? "#f59e0b" : "#ef4444");
+  return `
+    <div class="gauge-wrap">
+      <svg class="gauge-svg" viewBox="0 0 110 110">
+        <circle class="gauge-bg" cx="55" cy="55" r="${r}"></circle>
+        <circle class="gauge-arc" cx="55" cy="55" r="${r}" stroke="${color}"
+          stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+      </svg>
+      <div class="gauge-text"><div class="gauge-score" style="color:${color}">${score}%</div><div class="gauge-sub">AI Trust</div></div>
+      <span class="badge badge-risk-${risk.toLowerCase()}">${risk} Fake Risk</span>
+    </div>`;
+}
+
+async function loadTicket(ticketId) {
+  const container = document.getElementById("trackResult");
+  container.classList.remove("hidden");
+  container.innerHTML = '<div class="card">Loading ticket details...</div>';
+  try {
+    const res = await fetch(`/api/complaints/${encodeURIComponent(ticketId)}`);
+    const data = await res.json();
+    if (!res.ok) { container.innerHTML = `<div class="card alert-danger">${data.error || "Ticket not found."}</div>`; return; }
+    const t = data.ticket;
+    const flagsHtml = (t.forensic_flags && t.forensic_flags.length)
+      ? `<ul class="flag-list">${t.forensic_flags.map(f => `<li>${f}</li>`).join("")}</ul>`
+      : `<div class="text-success">Passed all Scikit-learn text &amp; Pillow image authenticity checks.</div>`;
+    const dupHtml = t.is_duplicate ? `<div class="alert-warn"><strong>Duplicate Detected (${t.duplicate_score}% match):</strong> Linked to <a href="/track?ticket_id=${t.duplicate_of}" class="mono">${t.duplicate_of}</a></div>` : "";
+    const ltHtml = t.is_long_term ? `
+      <div class="info-box" style="margin-top:1rem;border-left:4px solid var(--primary);">
+        <div style="display:flex;justify-content:space-between;"><strong>Long-Term Infrastructure Project Progress</strong><strong>${t.project_progress}%</strong></div>
+        <div class="meter-bar" style="margin:6px 0;"><div class="meter-fill" style="width:${t.project_progress}%"></div></div>
+        <div class="small muted">Current Milestone: ${t.project_milestone || 'In Execution'}</div>
+      </div>` : "";
+
+    const qaHtml = t.qa_score !== null && t.qa_score !== undefined ? `
+      <div class="info-box" style="margin-top:1rem;border-left:4px solid #10b981;">
+        <strong>AI Quality Assurance &amp; Closure Audit: ${t.qa_score}/100 (${t.qa_status})</strong>
+        <div class="small muted" style="margin-top:4px;">${t.qa_notes || ''}</div>
+      </div>` : "";
+
+    const imgGrid = (t.image_filename || t.after_image_filename) ? `
+      <div class="form-row" style="margin-top:1rem;">
+        ${t.image_filename ? `<div class="info-box"><strong>Before-Work Evidence:</strong><br><img src="/uploads/${t.image_filename}" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:6px;"></div>` : ""}
+        ${t.after_image_filename ? `<div class="info-box"><strong>After-Work Verification Photo:</strong><br><img src="/uploads/${t.after_image_filename}" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:6px;"></div>` : ""}
+      </div>` : "";
+
+    const citizenActions = (t.status === "Resolved") ? `
+      <div class="card" style="margin-top:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;">
+        <div><strong>Are you satisfied with the field resolution?</strong><div class="small muted">Confirm to close permanently, or reopen for supervisory quality audit.</div></div>
+        <div style="display:flex;gap:.5rem;">
+          <button class="btn btn-primary btn-sm" onclick="confirmTicket('${t.ticket_id}')">Confirm &amp; Close</button>
+          <button class="btn btn-sm" style="background:#ef4444;color:#fff;" onclick="reopenTicket('${t.ticket_id}')">Reopen Complaint</button>
+        </div>
+      </div>` : "";
+
+    const timelineHtml = data.timeline.map(ev => `<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-body"><div class="timeline-head"><strong>${ev.event_type}</strong> <span class="muted small">&bull; ${ev.actor} &bull; ${ev.created_at}</span></div><div>${ev.message}</div></div></div>`).join("");
+    const feedbackHtml = (t.status === "Resolved" || t.status === "Closed") && !t.citizen_rating
+      ? `<div class="card" style="margin-top:1rem;"><h3>Rate Resolution Quality</h3><form id="feedbackForm" class="form-row" style="margin-top:.75rem;"><select id="fbRating" required><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Average</option><option value="2">2 - Poor</option><option value="1">1 - Very Poor</option></select><input type="text" id="fbComment" placeholder="Share your feedback..." /><button type="submit" class="btn btn-primary">Submit Feedback</button></form></div>`
+      : (t.citizen_rating ? `<div class="card" style="margin-top:1rem;"><strong>Citizen Satisfaction Rating:</strong> ${"★".repeat(t.citizen_rating)} (${t.citizen_rating}/5) — "${t.citizen_feedback || ''}"</div>` : "");
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="track-hero-grid">
+          <div>
+            <span class="ticket-id-big">${t.ticket_id}</span>
+            <span class="status-pill status-lg" style="margin-left:8px;">${t.status}</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Channel: ${t.channel || 'Citizen Portal'}</span>
+            <h2 style="margin:8px 0 4px;">${t.title}</h2>
+            <p class="muted small">Submitted by <strong>${t.citizen_name}</strong> on ${t.created_at} &bull; ${t.location_text}</p>
+            <div style="margin-top:8px;"><span class="badge badge-${t.priority.toLowerCase()}">${t.priority} Priority (Score ${t.priority_score}/100)</span>${t.reopen_count ? ` <span class="badge badge-critical">Reopened ${t.reopen_count}x</span>` : ''}</div>
+          </div>
+          ${buildGauge(t.authenticity_score, t.fake_risk_level)}
+        </div>
+        ${buildStepper(t.status)}
+        ${t.ai_summary ? `<div class="info-box" style="margin-bottom:.85rem;"><strong>AI Executive Summary:</strong> ${t.ai_summary}</div>` : ""}
+        ${dupHtml}
+        <p style="margin-top:.75rem;">${t.description}</p>
+        ${ltHtml}
+        ${qaHtml}
+        ${imgGrid}
+        <div class="info-grid" style="margin-top:1.25rem;">
+          <div class="info-box"><div class="muted small">Routed Department</div><strong>${t.department}</strong><div class="small muted">${t.zonal_office}</div></div>
+          <div class="info-box"><div class="muted small">Assigned Officer</div><strong>${t.assigned_officer}</strong><div class="small muted">ML Confidence: ${Math.round(t.ai_confidence * 100)}%</div></div>
+          <div class="info-box"><div class="muted small">SLA Target &amp; Deadline</div><strong>${t.sla_hours} Hours</strong><div class="small ${t.is_escalated ? 'text-danger' : 'muted'}">${t.is_escalated ? 'SLA BREACHED / ESCALATED' : 'Due: ' + t.sla_deadline}</div></div>
+        </div>
+        <div style="margin-top:1rem;"><strong>AI Forensics &amp; Verification Notes:</strong>${flagsHtml}</div>
+      </div>
+      ${citizenActions}
+      ${feedbackHtml}
+      <div class="card" style="margin-top:1rem;"><h3>Live Audit &amp; Resolution Timeline</h3><div class="timeline">${timelineHtml}</div></div>`;
+
+    const fbForm = document.getElementById("feedbackForm");
+    if (fbForm) {
+      fbForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const r = await fetch(`/api/complaints/${t.ticket_id}/feedback`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ rating: document.getElementById("fbRating").value, feedback: document.getElementById("fbComment").value }) });
+        if (r.ok) loadTicket(t.ticket_id); else alert("Please sign in to submit feedback.");
+      });
+    }
+  } catch (err) { container.innerHTML = `<div class="card alert-danger">Error loading ticket: ${err.message}</div>`; }
+}
+
+async function confirmTicket(tid) {
+  const r = await fetch(`/api/complaints/${tid}/confirm`, { method: "POST" });
+  const d = await r.json();
+  if (r.ok) { alert(d.message); loadTicket(tid); } else alert(d.error || "Sign in required.");
+}
+async function reopenTicket(tid) {
+  const reason = prompt("Why are you reopening this grievance?", "Work is incomplete or issue recurred.");
+  if (!reason) return;
+  const r = await fetch(`/api/complaints/${tid}/reopen`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ reason }) });
+  const d = await r.json();
+  if (r.ok) { alert(d.message); loadTicket(tid); } else alert(d.error || "Sign in required.");
+}
+
+document.getElementById("trackForm").addEventListener("submit", (e) => { e.preventDefault(); const id = document.getElementById("trackInput").value.trim().toUpperCase(); if (id) loadTicket(id); });
+if (initialId) loadTicket(initialId);
+</script>
+{% endblock %}
